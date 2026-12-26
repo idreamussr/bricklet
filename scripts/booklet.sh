@@ -16,6 +16,18 @@ set -euo pipefail
 SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 VENV="$SCRIPTS_DIR/../.venv"
 
+# --- Setup: create venv and install dependencies if needed ---
+if [ ! -d "$VENV" ]; then
+    echo "==> Setting up Python environment..."
+    python3 -m venv "$VENV"
+    source "$VENV/bin/activate"
+    pip install -q -r "$SCRIPTS_DIR/../requirements.txt"
+    echo "==> Environment ready."
+else
+    source "$VENV/bin/activate"
+fi
+# -------------------------------------------------------------
+
 # --- Configuration ---
 INSTRUCTION_START=2
 # INSTRUCTION_END: last instruction page; auto-detected as (total pages - 1) to skip back cover
@@ -38,8 +50,6 @@ if [ $# -ge 2 ]; then
 else
     OUTPUT="$INPUT_DIR/${BASENAME}-booklet-a4.pdf"
 fi
-
-source "$VENV/bin/activate"
 
 # Auto-detect last page as back cover and second-to-last as instruction end
 ABS_RAW_PDF="$(cd "$(dirname "$RAW_PDF")" && pwd)/$(basename "$RAW_PDF")"
