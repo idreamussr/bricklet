@@ -11,7 +11,7 @@
 #   ./build_print_pdf.sh <file.webarchive> <start_page> <end_page> <output_dir>
 #
 # Example:
-#   ./build_print_pdf.sh moc/moc-66844.webarchive 2 52 moc/pdf
+#   ./scripts/build_print_pdf.sh moc/moc-66844.webarchive 2 52 moc/pdf
 
 set -euo pipefail
 
@@ -42,7 +42,7 @@ PRINT_PDF="$OUT_DIR/${BASENAME}-print-a4.pdf"
 echo "==> [1/4] Downloading PDF from webarchive..."
 bash "$SCRIPTS_DIR/webarchive_download_pdf.sh" "$WEBARCHIVE" "$RAW_PDF"
 
-echo "==> [2/4] Extracting pages $START–$END..."
+echo "==> [2/4] Extracting pages $START to $END..."
 python3 "$SCRIPTS_DIR/pdf_extract_pages.py" "$RAW_PDF" "$INSTRUCTIONS_PDF" "$START" "$END"
 
 echo "==> [3/4] Building 6-up A5 grid at 120% scale..."
