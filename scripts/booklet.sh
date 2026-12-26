@@ -1,69 +1,64 @@
 #!/usr/bin/env bash
-# Impose a PDF into booklet/signature order for duplex A4 printing.
-# Optionally prepends a front cover and appends a back cover from a source PDF,
-# with correct blank padding so covers land on the outer faces of sheet 1.
+# Create a print-ready booklet from a MOC raw PDF.
+# Hardcoded config: instruction pages 2-52, covers on pages 1 and last.
 #
 # Usage:
-#   ./booklet.sh <input.pdf> [output.pdf] [--covers <source.pdf> <front_page> <back_page>]
+#   ./booklet.sh <raw.pdf> [output.pdf]
 #
-#   output.pdf defaults to <input_dir>/<basename>-booklet.pdf
+#   output.pdf defaults to <input_dir>/<basename>-booklet-a4.pdf
 #
 # Example:
-#   ./scripts/booklet.sh moc/pdf/moc-66844-grid-6up.pdf
-#   ./scripts/booklet.sh moc/pdf/moc-66844-grid-6up.pdf moc/pdf/moc-66844-booklet-a4.pdf
-#   ./scripts/booklet.sh moc/pdf/moc-66844-grid-6up.pdf moc/pdf/moc-66844-booklet-a4.pdf --covers moc/pdf/moc-66844-raw.pdf 1 53
+#   ./scripts/booklet.sh moc/pdf/moc-66844-raw.pdf
+#   ./scripts/booklet.sh moc/pdf/moc-66844-raw.pdf moc/pdf/moc-66844-booklet-a4.pdf
 
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 VENV="$SCRIPTS_DIR/../.venv"
 
+# --- Configuration ---
+INSTRUCTION_START=2
+INSTRUCTION_END=52
+COVER_FRONT=1
+# COVER_BACK auto-detected as last page of raw PDF
+# ---------------------
+
 if [ $# -lt 1 ]; then
-    echo "Usage: $0 <input.pdf> [output.pdf] [--covers <source.pdf> <front_page> <back_page>]" >&2
+    echo "Usage: $0 <raw.pdf> [output.pdf]" >&2
     exit 1
 fi
 
-INPUT="$1"
-INPUT_DIR="$(dirname "$INPUT")"
-BASENAME="$(basename "$INPUT" .pdf)"
+RAW_PDF="$1"
+INPUT_DIR="$(dirname "$RAW_PDF")"
+BASENAME="$(basename "$RAW_PDF" .pdf)"
 
-# Second arg is output if it doesn't start with --
-if [ $# -ge 2 ] && [[ "$2" != --* ]]; then
+if [ $# -ge 2 ]; then
     OUTPUT="$2"
-    shift 2
 else
-    OUTPUT="$INPUT_DIR/${BASENAME}-booklet.pdf"
-    shift 1
+    OUTPUT="$INPUT_DIR/${BASENAME}-booklet-a4.pdf"
 fi
-
-COVERS_SOURCE=""
-COVERS_FRONT=""
-COVERS_BACK=""
-
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --covers)
-            COVERS_SOURCE="$2"
-            COVERS_FRONT="$3"
-            COVERS_BACK="$4"
-            shift 4
-            ;;
-        *)
-            echo "Unknown argument: $1" >&2
-            exit 1
-            ;;
-    esac
-done
 
 source "$VENV/bin/activate"
 
-IMPOSE_INPUT="$INPUT"
+# Auto-detect last page as back cover
+ABS_RAW_PDF="$(cd "$(dirname "$RAW_PDF")" && pwd)/$(basename "$RAW_PDF")"
+COVER_BACK=$(python3 -c "import fitz; print(len(fitz.open('$ABS_RAW_PDF')))")
 
-if [ -n "$COVERS_SOURCE" ]; then
-    WITH_COVERS_PDF="${INPUT_DIR}/${BASENAME}-with-covers.pdf"
-    echo "Adding covers from $COVERS_SOURCE (front=$COVERS_FRONT, back=$COVERS_BACK)..."
-    python3 "$SCRIPTS_DIR/pdf_add_covers.py" "$INPUT" "$COVERS_SOURCE" "$COVERS_FRONT" "$COVERS_BACK" "$WITH_COVERS_PDF"
-    IMPOSE_INPUT="$WITH_COVERS_PDF"
-fi
+INSTRUCTIONS_PDF="$INPUT_DIR/${BASENAME}-instructions.pdf"
+GRID_PDF="$INPUT_DIR/${BASENAME}-grid-6up.pdf"
+GRID_WITH_COVERS_PDF="$INPUT_DIR/${BASENAME}-grid-6up-covers.pdf"
 
-python3 "$SCRIPTS_DIR/pdf_booklet_impose.py" "$IMPOSE_INPUT" "$OUTPUT"
+echo "==> [1/3] Extracting pages $INSTRUCTION_START to $INSTRUCTION_END..."
+python3 "$SCRIPTS_DIR/pdf_extract_pages.py" "$RAW_PDF" "$INSTRUCTIONS_PDF" "$INSTRUCTION_START" "$INSTRUCTION_END"
+
+echo "==> [2/3] Building 6-up A5 grid at 120% scale..."
+python3 "$SCRIPTS_DIR/pdf_combine_pages_grid.py" "$INSTRUCTIONS_PDF" "$GRID_PDF" --per-page 6 --cols 2 --scale 1.2
+
+echo "==> [2.5/3] Adding covers (front=$COVER_FRONT, back=$COVER_BACK)..."
+python3 "$SCRIPTS_DIR/pdf_add_covers.py" "$GRID_PDF" "$RAW_PDF" "$COVER_FRONT" "$COVER_BACK" "$GRID_WITH_COVERS_PDF"
+
+echo "==> [3/3] Imposing booklet..."
+python3 "$SCRIPTS_DIR/pdf_booklet_impose.py" "$GRID_WITH_COVERS_PDF" "$OUTPUT"
+
+echo ""
+echo "Done: $OUTPUT"
