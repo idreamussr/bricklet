@@ -3,18 +3,22 @@ Combine single-image PDF pages into a grid layout on A5 pages.
 Each source page contains one image; this script places N images per output page
 in row-major order, scaled to fit within each cell with margins.
 
+Content is clipped to the actual image bounds on each source page (strips page
+margins), then scaled by --scale factor before fitting into the cell.
+
 Requires: pymupdf (pip install pymupdf)
 
 Usage:
-    python3 pdf_combine_pages_grid.py <input.pdf> <output.pdf> [--per-page 4|6] [--cols 2]
+    python3 pdf_combine_pages_grid.py <input.pdf> <output.pdf> [--per-page 4|6] [--cols 2] [--scale 1.0]
 
-    --per-page  images per output page (default: 4)
+    --per-page  images per output page (default: 6)
     --cols      columns in grid (default: 2); rows = ceil(per_page / cols)
+    --scale     scale content relative to cell before fitting, e.g. 1.2 = 120% (default: 1.2)
 
 Output page size is A5 (148 x 210 mm = 419.5 x 595.3 pts), portrait.
 
 Example:
-    python3 pdf_combine_pages_grid.py moc/pdf/moc-66844-instructions.pdf moc/pdf/moc-66844-grid.pdf --per-page 4 --cols 2
+    python3 pdf_combine_pages_grid.py moc/pdf/moc-66844-instructions.pdf moc/pdf/moc-66844-grid-6up.pdf --per-page 6 --cols 2 --scale 1.2
 """
 
 import sys
@@ -28,15 +32,20 @@ A5_W = 419.5
 A5_H = 595.3
 
 PAGE_MARGIN = 14   # outer margin pts
-CELL_PAD    = 6    # padding inside each cell
+CELL_PAD    = 4    # padding inside each cell
 
 
-def fit_rect(src_w, src_h, dst_rect):
-    """Return a Rect that fits src proportionally centered inside dst_rect."""
+def fit_rect(src_w, src_h, dst_rect, scale=1.0):
+    """
+    Return a Rect that fits src proportionally centered inside dst_rect,
+    with content scaled by `scale` (values > 1 zoom in, may clip edges slightly).
+    """
     dw = dst_rect.width  - 2 * CELL_PAD
     dh = dst_rect.height - 2 * CELL_PAD
-    scale = min(dw / src_w, dh / src_h)
-    fw, fh = src_w * scale, src_h * scale
+    base_scale = min(dw / src_w, dh / src_h)
+    final_scale = base_scale * scale
+    fw = src_w * final_scale
+    fh = src_h * final_scale
     x0 = dst_rect.x0 + CELL_PAD + (dw - fw) / 2
     y0 = dst_rect.y0 + CELL_PAD + (dh - fh) / 2
     return fitz.Rect(x0, y0, x0 + fw, y0 + fh)
@@ -51,17 +60,32 @@ def cell_rect(col, row, cols, rows):
     return fitz.Rect(x0, y0, x0 + cw, y0 + ch)
 
 
+def image_clip_rect(src_page):
+    """
+    Return the tight bounding rect of the first image on the page.
+    Falls back to full page rect if no image found.
+    """
+    images = src_page.get_images(full=True)
+    if images:
+        rects = src_page.get_image_rects(images[0][0])
+        if rects:
+            return rects[0]
+    return src_page.rect
+
+
 def main():
     parser = argparse.ArgumentParser(description="Combine single-image PDF pages into an A5 grid.")
-    parser.add_argument("input",  help="Source PDF")
-    parser.add_argument("output", help="Output PDF")
-    parser.add_argument("--per-page", type=int, default=4, help="Images per output page (default 4)")
-    parser.add_argument("--cols",     type=int, default=2, help="Grid columns (default 2)")
+    parser.add_argument("input",     help="Source PDF")
+    parser.add_argument("output",    help="Output PDF")
+    parser.add_argument("--per-page", type=int,   default=6,   help="Images per output page (default 6)")
+    parser.add_argument("--cols",     type=int,   default=2,   help="Grid columns (default 2)")
+    parser.add_argument("--scale",    type=float, default=1.2, help="Content scale factor (default 1.2 = 120%%)")
     args = parser.parse_args()
 
     per_page = args.per_page
     cols     = args.cols
     rows     = math.ceil(per_page / cols)
+    scale    = args.scale
 
     src = fitz.open(args.input)
     out = fitz.open()
@@ -76,30 +100,16 @@ def main():
         col = slot % cols
         row = slot // cols
 
-        # Get the image on this source page
-        images = src_page.get_images(full=True)
-        if not images:
-            slot += 1
-            if slot >= per_page:
-                slot = 0
-            continue
+        clip  = image_clip_rect(src_page)
+        cell  = cell_rect(col, row, cols, rows)
+        dest  = fit_rect(clip.width, clip.height, cell, scale=scale)
 
-        xref = images[0][0]
-        img_info = src.extract_image(xref)
-        img_w = img_info["width"]
-        img_h = img_info["height"]
+        out_page.show_pdf_page(dest, src, page_num, clip=clip)
 
-        cell = cell_rect(col, row, cols, rows)
-        dest = fit_rect(img_w, img_h, cell)
-
-        # Draw image into output page
-        out_page.show_pdf_page(dest, src, page_num, clip=src_page.rect)
-
-        # Draw step number
-        label = str(page_num + 1)
+        # Step number label
         out_page.insert_text(
             (cell.x0 + CELL_PAD, cell.y1 - CELL_PAD),
-            label,
+            str(page_num + 1),
             fontsize=6,
             color=(0.5, 0.5, 0.5),
         )
