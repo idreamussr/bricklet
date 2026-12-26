@@ -92,10 +92,12 @@ def main():
 
     out_page = None
     slot = 0
+    out_page_num = 0
 
     for page_num, src_page in enumerate(src):
         if slot == 0:
             out_page = out.new_page(width=A5_W, height=A5_H)
+            out_page_num += 1
 
         col = slot % cols
         row = slot // cols
@@ -116,7 +118,23 @@ def main():
 
         slot += 1
         if slot >= per_page:
+            # Page number at bottom center before moving to next output page
+            out_page.insert_text(
+                (A5_W / 2 - 6, A5_H - 5),
+                str(out_page_num),
+                fontsize=8,
+                color=(0.3, 0.3, 0.3),
+            )
             slot = 0
+
+    # Page number for the last (possibly partial) output page
+    if slot > 0:
+        out_page.insert_text(
+            (A5_W / 2 - 6, A5_H - 5),
+            str(out_page_num),
+            fontsize=8,
+            color=(0.3, 0.3, 0.3),
+        )
 
     out.save(args.output, garbage=4, deflate=True)
     print(f"Saved {len(out)} page(s) → {args.output}")
