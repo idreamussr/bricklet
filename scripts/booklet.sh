@@ -72,5 +72,8 @@ python3 "$SCRIPTS_DIR/pdf_add_covers.py" "$GRID_PDF" "$RAW_PDF" "$COVER_FRONT" "
 echo "==> [3/3] Imposing booklet..."
 python3 "$SCRIPTS_DIR/pdf_booklet_impose.py" "$GRID_WITH_COVERS_PDF" "$OUTPUT"
 
+echo "==> Cleaning up intermediate files..."
+rm -f "$INSTRUCTIONS_PDF" "$GRID_PDF" "$GRID_WITH_COVERS_PDF"
+
 echo ""
 echo "Done: $OUTPUT"
