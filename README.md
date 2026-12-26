@@ -22,7 +22,7 @@ Output: `instructions-booklet-a4.pdf` — ready to print, fold, and staple.
 
 | Before | After |
 |--------|-------|
-| ![Single instruction page](docs/images/before-single-page.png) | ![Booklet sheet](docs/images/after-booklet-sheet.png) |
+| ![54 single-step pages](docs/images/before-one-step-54-pages.png) | ![6-up grid, duplex sheets](docs/images/after-6-doubleside-pages.png) |
 
 ---
 
