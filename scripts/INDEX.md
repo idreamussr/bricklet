@@ -10,3 +10,4 @@
 | `pdf_combine_pages_grid.py` | Combine single-image PDF pages into an A5 grid (4-up or 6-up, requires pymupdf) | `python3 pdf_combine_pages_grid.py <input.pdf> <output.pdf> [--per-page 4\|6] [--cols 2]` |
 | `pdf_a5_pair_to_a4.py` | Place pairs of A5 portrait pages side by side on A4 landscape sheets for printing | `python3 pdf_a5_pair_to_a4.py <input.pdf> <output.pdf>` |
 | `build_print_pdf.sh` | **Full pipeline:** webarchive → download → extract pages → 6-up grid → A4 print PDF | `./build_print_pdf.sh <file.webarchive> <start> <end> <output_dir>` |
+| `pdf_booklet_impose.py` | Impose A5 pages onto A4 duplex sheets in booklet/signature order for saddle-stitching | `python3 pdf_booklet_impose.py <input.pdf> <output.pdf>` |
