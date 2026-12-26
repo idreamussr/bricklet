@@ -18,9 +18,10 @@ VENV="$SCRIPTS_DIR/../.venv"
 
 # --- Configuration ---
 INSTRUCTION_START=2
-INSTRUCTION_END=52
+# INSTRUCTION_END: last instruction page; auto-detected as (total pages - 1) to skip back cover
+# COVER_FRONT: first page of raw PDF
 COVER_FRONT=1
-# COVER_BACK auto-detected as last page of raw PDF
+# COVER_BACK: auto-detected as last page of raw PDF
 # ---------------------
 
 if [ $# -lt 1 ]; then
@@ -40,9 +41,10 @@ fi
 
 source "$VENV/bin/activate"
 
-# Auto-detect last page as back cover
+# Auto-detect last page as back cover and second-to-last as instruction end
 ABS_RAW_PDF="$(cd "$(dirname "$RAW_PDF")" && pwd)/$(basename "$RAW_PDF")"
 COVER_BACK=$(python3 -c "import fitz; print(len(fitz.open('$ABS_RAW_PDF')))")
+INSTRUCTION_END=$((COVER_BACK - 1))
 
 INSTRUCTIONS_PDF="$INPUT_DIR/${BASENAME}-instructions.pdf"
 GRID_PDF="$INPUT_DIR/${BASENAME}-grid-6up.pdf"
