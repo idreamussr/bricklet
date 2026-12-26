@@ -1,2 +1,3 @@
 moc/
+.venv/
 .DS_Store
