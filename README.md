@@ -9,11 +9,12 @@ Also supports Safari `.webarchive` files from online MOC viewers as a source.
 ## Quick start
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
+git clone https://github.com/idreamussr/bricklet.git
+cd bricklet
 ./scripts/booklet.sh instructions.pdf
 ```
+
+The script creates the Python environment and installs dependencies automatically on first run.
 
 Output: `instructions-booklet-a4.pdf` — ready to print, fold, and staple.
 
@@ -109,6 +110,9 @@ See [`scripts/INDEX.md`](scripts/INDEX.md) for full usage of each script.
 - [`pymupdf`](https://pymupdf.readthedocs.io/) — PDF rendering and manipulation
 - [`pypdf`](https://pypdf.readthedocs.io/) — PDF page extraction
 
+Dependencies are installed automatically when you first run `booklet.sh`. To install manually:
+
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
