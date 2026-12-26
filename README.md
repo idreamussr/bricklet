@@ -18,6 +18,12 @@ The script creates the Python environment and installs dependencies automaticall
 
 Output: `instructions-booklet-a4.pdf` — ready to print, fold, and staple.
 
+## Example
+
+| Before | After |
+|--------|-------|
+| ![Single instruction page](docs/images/before-single-page.png) | ![Booklet sheet](docs/images/after-booklet-sheet.png) |
+
 ---
 
 ## What it produces
