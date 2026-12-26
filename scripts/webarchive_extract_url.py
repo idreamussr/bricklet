@@ -4,6 +4,9 @@ from an Apple .webarchive (binary plist) file.
 
 Usage:
     python3 webarchive_extract_url.py <file.webarchive>
+
+Example:
+    python3 webarchive_extract_url.py moc/moc-66844.webarchive
 """
 
 import sys

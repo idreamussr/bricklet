@@ -4,6 +4,9 @@ Prints keys, MIME types, URLs, and byte sizes without dumping raw data.
 
 Usage:
     python3 webarchive_summarize.py <file.webarchive>
+
+Example:
+    python3 webarchive_summarize.py moc/moc-66844.webarchive
 """
 
 import sys
